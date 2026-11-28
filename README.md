@@ -62,3 +62,15 @@ Configure um token novo em `.env`, apenas no computador. Nunca envie `.env`, tok
 A coleta de até 1.500 itens é um limite solicitado, não garantia de quantidade. O painel suplementar tem reserva preventiva de US$4 por tentativa, no máximo duas tentativas antes de bloquear novas; não limita gastos de outros aplicativos, tarefas ou execuções na conta Apify. Tarifas reais devem ser verificadas no Actor antes de executar.
 
 As rotinas de coleta semanal e os snapshots históricos permanecem no Python. Nenhuma coleta paga foi disparada pela publicação deste projeto.
+
+## Estudo de terreno
+
+Menu **Estudo de terreno**: digite um endereço (ou use o ponto do mapa) e o Hub reúne:
+
+- **Prefeitura** (consulta pública, direto do navegador): em Curitiba, zoneamento (Lei 15.511/2019) e lote cadastral do GeoCuritiba/IPPUC — área, indicação fiscal, posição na quadra, loteamento e cone aéreo; em Londrina, zona do Uso e Ocupação do Solo (Lei 13.905/2024, SIGLON/IPPUL). Londrina não publica a área do lote na consulta aberta.
+- **Mercado no raio**: anúncios de venda/aluguel, R$/m² e faixa de preço, ticket, rentabilidade, idade dos anúncios e vendas estimadas (quando houver coletas semanais completas; ITBI não é publicado em formato aberto nessas cidades).
+- **Moradores**: população, domicílios e renda do responsável por bairro (IBGE, Censo 2022), comparados à cidade, e o preço de imóvel compatível com a renda mediana (premissas na tela).
+- **Produto**: ranking de tipologias pela oferta concorrente, R$/m² de cada tipologia e renda do bairro; padrão sugerido.
+- **Potencial e valor**: área computável (terreno × CA), unidades, VGV e valor máximo do terreno pelo método residual.
+
+Os terrenos ficam salvos no navegador e podem virar projeto com um clique. Renda por bairro: `scripts/enriquecer_renda_ibge.py`.

@@ -29,9 +29,17 @@ type Props = {
   rivals: Rival[];
   onOpenMap: (p: Project) => void;
   onCount: (n: number) => void;
+  seed?: Record<string, unknown> | null;
+  onSeedUsed?: () => void;
 };
 
-export default function ProjectWorkspace({city, onCity, listings, mesh, area, rivals, onOpenMap, onCount}: Props) {
+export default function ProjectWorkspace({city, onCity, listings, mesh, area, rivals, onOpenMap, onCount, seed, onSeedUsed}: Props) {
+  const [seeded, setSeeded] = useState<Project | null>(null);
+  useEffect(() => {
+    if (!seed) return;
+    try { setSeeded(sanitize(seed)); } catch { /* semente incompleta: abre a lista */ }
+    onSeedUsed?.();
+  }, [seed, onSeedUsed]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [ready, setReady] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -95,6 +103,10 @@ export default function ProjectWorkspace({city, onCity, listings, mesh, area, ri
     } catch (e: any) {
       setError('Importação recusada: ' + e.message);
     }
+  }
+
+  if (seeded) {
+    return <ProjectWizard key={'seed-' + seeded.id} initial={seeded} isNew city={city} onCity={onCity} listings={listings} mesh={mesh} area={area} rivals={rivals} onCancel={() => setSeeded(null)} onSave={(p) => { setSeeded(null); saveProject(p); }} />;
   }
 
   if (editing) {
