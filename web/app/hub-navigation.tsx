@@ -1,10 +1,11 @@
 'use client';
-import {MapPinned,LayoutDashboard,Map,ChartNoAxesCombined,Building2,Layers,House,Bookmark,Database,FileText,Compass,ChevronRight,FolderKanban} from 'lucide-react';
+import {MapPinned,LayoutDashboard,Map,ChartNoAxesCombined,Building2,Layers,House,Bookmark,Database,FileText,Compass,ChevronRight,FolderKanban,LandPlot} from 'lucide-react';
 import {Sidebar,SidebarHeader,SidebarContent,SidebarFooter,SidebarGroup,SidebarGroupLabel,SidebarMenu,SidebarMenuItem,SidebarMenuButton,useSidebar} from '@/components/ui/sidebar';
 import {cities} from '@/lib/domain';
 
 const main = [
   ['overview', 'Visão executiva', LayoutDashboard],
+  ['terrain', 'Estudo de terreno', LandPlot],
   ['explore', 'Mapa de mercado', Map],
   ['territory', 'IBGE e bairros', Layers],
   ['dashboard', 'Evolução do mercado', ChartNoAxesCombined],

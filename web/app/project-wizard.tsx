@@ -76,9 +76,12 @@ type Props = {
   rivals: Rival[];
   onCancel: () => void;
   onSave: (p: Project) => void;
+  /** Projeto pré-preenchido (ex.: vindo do estudo de terreno) que ainda não foi salvo. */
+  isNew?: boolean;
 };
 
-export default function ProjectWizard({initial, city, onCity, listings, mesh, area, rivals, onCancel, onSave}: Props) {
+export default function ProjectWizard({initial, city, onCity, listings, mesh, area, rivals, onCancel, onSave, isNew = false}: Props) {
+  const editingExisting = !!initial && !isNew;
   const [form, setForm] = useState<Form>(() => fromProject(initial, city, area));
   const [step, setStep] = useState(0);
   const [error, setError] = useState('');
@@ -125,7 +128,7 @@ export default function ProjectWizard({initial, city, onCity, listings, mesh, ar
     if (e) { setError(e); setStep(0); return; }
     try {
       const project = sanitize({
-        ...draft, id: initial?.id, criado: initial?.criado, atualizado: new Date().toISOString(),
+        ...draft, id: editingExisting ? initial?.id : undefined, criado: editingExisting ? initial?.criado : undefined, atualizado: new Date().toISOString(),
         nome: form.nome, status: form.status, notas: form.notas,
         local: draft.local.modo === 'raio' ? {...draft.local, rotulo: 'Raio de ' + n(draft.local.raio, 2) + ' km'} : draft.local,
       });
@@ -177,7 +180,7 @@ export default function ProjectWizard({initial, city, onCity, listings, mesh, ar
       <div className="wizard-top">
         <Button variant="ghost" size="sm" onClick={onCancel}><ArrowLeft size={15} />Cancelar</Button>
         <div>
-          <span className="eyebrow">{initial ? 'EDITAR PROJETO' : 'NOVO PROJETO'}</span>
+          <span className="eyebrow">{editingExisting ? 'EDITAR PROJETO' : 'NOVO PROJETO'}</span>
           <h1>{form.nome.trim() || 'Projeto sem nome'}</h1>
         </div>
       </div>
@@ -383,11 +386,11 @@ export default function ProjectWizard({initial, city, onCity, listings, mesh, ar
       <div className="wizard-footer">
         <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft size={15} />Voltar</Button>
         <div className="wizard-footer-right">
-          {step < STEPS.length - 1 && initial && <Button variant="ghost" onClick={save}>Salvar agora</Button>}
+          {step < STEPS.length - 1 && editingExisting && <Button variant="ghost" onClick={save}>Salvar agora</Button>}
           {step < STEPS.length - 1 ? (
             <Button onClick={() => go(step + 1)}>Próximo: {STEPS[step + 1].label}<ArrowRight size={15} /></Button>
           ) : (
-            <Button onClick={save}><TrendingUp size={15} />{initial ? 'Salvar alterações' : 'Criar projeto'}</Button>
+            <Button onClick={save}><TrendingUp size={15} />{editingExisting ? 'Salvar alterações' : 'Criar projeto'}</Button>
           )}
         </div>
       </div>

@@ -1,0 +1,82 @@
+{
+ "fonte": "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Rendimento_do_Responsavel/",
+ "ano": 2022,
+ "descricao": "Rendimento nominal mensal da pessoa responsável pelo domicílio (com rendimento)",
+ "municipios": {
+  "3525904": {
+   "renda_media": 5053.75,
+   "renda_mediana": 3000.0,
+   "responsaveis": 163202.0
+  },
+  "3538709": {
+   "renda_media": 3982.84,
+   "renda_mediana": 2500.0,
+   "responsaveis": 155403.0
+  },
+  "3543402": {
+   "renda_media": 4580.42,
+   "renda_mediana": 2630.0,
+   "responsaveis": 265904.0
+  },
+  "3548500": {
+   "renda_media": 5690.33,
+   "renda_mediana": 3500.0,
+   "responsaveis": 167455.0
+  },
+  "4104808": {
+   "renda_media": 3882.37,
+   "renda_mediana": 2500.0,
+   "responsaveis": 129849.0
+  },
+  "4106902": {
+   "renda_media": 5394.9,
+   "renda_mediana": 3000.0,
+   "responsaveis": 685853.0
+  },
+  "4108304": {
+   "renda_media": 3549.27,
+   "renda_mediana": 2100.0,
+   "responsaveis": 100226.0
+  },
+  "4113700": {
+   "renda_media": 4181.0,
+   "renda_mediana": 2500.0,
+   "responsaveis": 209364.0
+  },
+  "4115200": {
+   "renda_media": 4585.27,
+   "renda_mediana": 3000.0,
+   "responsaveis": 156493.0
+  },
+  "4119905": {
+   "renda_media": 3550.24,
+   "renda_mediana": 2400.0,
+   "responsaveis": 127640.0
+  },
+  "4125506": {
+   "renda_media": 3300.7,
+   "renda_mediana": 2400.0,
+   "responsaveis": 117123.0
+  },
+  "5002704": {
+   "renda_media": 3824.26,
+   "renda_mediana": 2000.0,
+   "responsaveis": 325830.0
+  },
+  "5008305": {
+   "renda_media": 3125.14,
+   "renda_mediana": 2000.0,
+   "responsaveis": 47880.0
+  },
+  "3509502": {
+   "renda_media": 4698.55,
+   "renda_mediana": 2600.0,
+   "responsaveis": 429504.0
+  },
+  "3552205": {
+   "renda_media": 4062.07,
+   "renda_mediana": 2500.0,
+   "responsaveis": 261524.0
+  }
+ }
+}
