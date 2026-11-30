@@ -7,6 +7,10 @@ import {Textarea} from '@/components/ui/textarea';
 import {Area, Listing, cities} from '@/lib/domain';
 import {PRODUCT_TYPES, PROJECT_STATUS, Project, sanitize} from '@/lib/projects';
 import {Draft, Rival, analyze, competitors, roomBand, verdict, viability} from '@/lib/project-analysis';
+import {featureAt} from '@/lib/terrain';
+import {distance} from '@/lib/domain';
+import {request} from '@/lib/browser';
+import SiteMap from './site-map';
 
 const n = (v: number | null | undefined, d = 0) => (v == null ? '—' : v.toLocaleString('pt-BR', {maximumFractionDigits: d}));
 const money = (v: number | null | undefined, d = 0) => (v == null ? '—' : v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: d, minimumFractionDigits: d}));
@@ -83,7 +87,11 @@ type Props = {
 export default function ProjectWizard({initial, city, onCity, listings, mesh, area, rivals, onCancel, onSave, isNew = false}: Props) {
   const editingExisting = !!initial && !isNew;
   const [form, setForm] = useState<Form>(() => fromProject(initial, city, area));
-  const [step, setStep] = useState(0);
+  // Projeto vindo do estudo de terreno já tem local definido: começa no produto.
+  const [step, setStep] = useState(isNew && initial ? 1 : 0);
+  const [pinned, setPinned] = useState(!!initial);
+  const [addr, setAddr] = useState('');
+  const [addrBusy, setAddrBusy] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({...f, [key]: value}));
   const bind = (key: keyof Form) => ({value: String(form[key] ?? ''), onChange: (e: any) => set(key, e.target.value)});
@@ -102,9 +110,41 @@ export default function ProjectWizard({initial, city, onCity, listings, mesh, ar
   const isRent = form.finalidade === 'aluguel';
   const m2Digits = isRent ? 2 : 0;
 
+  function pickPoint(p: {lat: number; lon: number}) {
+    setPinned(true);
+    setError('');
+    if (form.modo === 'bairro') {
+      const ft = featureAt(mesh, p.lat, p.lon);
+      const name = ft ? ft.properties.nome || ft.properties.name : '';
+      setForm((f) => ({...f, lat: p.lat, lon: p.lon, bairro: name || f.bairro}));
+      if (!ft) setError('Esse ponto está fora da malha de bairros. Use “Raio no mapa”.');
+    } else {
+      setForm((f) => ({...f, lat: p.lat, lon: p.lon}));
+    }
+  }
+  async function findAddress(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (addr.trim().length < 4) return;
+    setAddrBusy(true);
+    try {
+      const rows: any[] = await request('/api/public', {op: 'geocode', q: addr, city: form.cidade});
+      if (!rows.length) throw Error('Endereço não encontrado nesta cidade.');
+      pickPoint({lat: rows[0].lat, lon: rows[0].lon});
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setAddrBusy(false);
+    }
+  }
+  const nearby = useMemo(() => {
+    if (!pinned) return [];
+    const reach = Math.max(1.5, (num(form.raio) ?? 1) * 1.6);
+    return listings.filter((r) => r.latitude != null && r.longitude != null && distance(r.latitude, r.longitude, {lat: form.lat, lon: form.lon, radius: reach}) <= reach);
+  }, [listings, pinned, form.lat, form.lon, form.raio]);
   function changeCity(next: string) {
     const c = cities.find((x) => x.name === next)!;
     setForm((f) => ({...f, cidade: next, bairro: '', lat: c.lat, lon: c.lon}));
+    setPinned(false);
     if (next !== city) onCity(next);
   }
   function stepError(i: number) {
@@ -209,21 +249,33 @@ export default function ProjectWizard({initial, city, onCity, listings, mesh, ar
                 </select>
               </label>
               <div className="segmented">
-                <button type="button" aria-pressed={form.modo === 'bairro'} onClick={() => set('modo', 'bairro')}><MapPin size={14} />Bairro</button>
-                <button type="button" aria-pressed={form.modo === 'raio'} onClick={() => set('modo', 'raio')}><Target size={14} />Raio no mapa</button>
+                <button type="button" aria-pressed={form.modo === 'bairro'} onClick={() => set('modo', 'bairro')}><MapPin size={14} />Bairro inteiro</button>
+                <button type="button" aria-pressed={form.modo === 'raio'} onClick={() => { set('modo', 'raio'); setPinned(true); }}><Target size={14} />Raio em volta do terreno</button>
               </div>
-              {form.modo === 'bairro' ? (
+              <form className="wizard-address" onSubmit={findAddress}>
+                <Input value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="Buscar endereço do terreno (rua e número)" aria-label="Endereço" />
+                <Button type="submit" variant="outline" disabled={addrBusy || addr.trim().length < 4}>{addrBusy ? 'Buscando…' : 'Buscar'}</Button>
+              </form>
+              {form.modo === 'bairro' && (
                 <label className="field">Bairro
-                  <Input list="wizard-bairros" {...bind('bairro')} placeholder="Digite ou escolha o bairro" />
+                  <Input list="wizard-bairros" {...bind('bairro')} placeholder="Digite, escolha ou clique no mapa" />
                   <datalist id="wizard-bairros">{loaded && bairros.map((b) => <option key={b} value={b} />)}</datalist>
                 </label>
-              ) : (
-                <div className="raio-box">
-                  <label className="field">Raio (km)<Input inputMode="decimal" {...bind('raio')} /></label>
-                  <p className="small muted">Centro em {form.lat.toFixed(4)}, {form.lon.toFixed(4)}.</p>
-                  <Button variant="outline" size="sm" disabled={!loaded} onClick={() => setForm((f) => ({...f, lat: area.lat, lon: area.lon, raio: asText(area.radius)}))}><Target size={14} />Usar o círculo atual do Mapa de mercado</Button>
-                </div>
               )}
+              <SiteMap
+                home={cities.find((c) => c.name === form.cidade) ?? cities[0]}
+                point={pinned ? {lat: form.lat, lon: form.lon} : null}
+                radius={num(form.raio) ?? 1}
+                onRadius={(r) => set('raio', asText(Math.round(r * 100) / 100))}
+                onPick={pickPoint}
+                mesh={loaded ? mesh : null}
+                bairro={form.modo === 'bairro' ? form.bairro : draft.local.modo === 'raio' && loaded ? (featureAt(mesh, form.lat, form.lon)?.properties?.nome ?? null) : null}
+                bairroMode={form.modo === 'bairro'}
+                listings={nearby}
+                height={360}
+                hint={form.modo === 'bairro' ? 'Clique no mapa para escolher o bairro' : 'Clique no mapa para marcar o terreno'}
+              />
+              {form.modo === 'raio' && <p className="small muted">Arraste o marcador para ajustar e use a barra do mapa para mudar o raio ({n(num(form.raio), 2)} km).</p>}
             </>
           )}
 

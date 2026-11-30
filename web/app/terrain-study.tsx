@@ -1,11 +1,12 @@
 'use client';
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {AlertTriangle, ArrowUpRight, Bookmark, Building2, Calculator, FolderPlus, Home, Info, LandPlot, Landmark, Loader2, MapPin, MapPinned, Search, Sparkles, Trash2, TrendingUp, Users, Wallet} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Area, Listing, cities, distance} from '@/lib/domain';
 import {Exit} from '@/lib/market';
 import {request} from '@/lib/browser';
+import SiteMap from './site-map';
 import {AFFORD, PARCEL_CITIES, Parcel, allAboveIncome, feasibility, lookupParcel, studyPoint} from '@/lib/terrain';
 
 const n = (v: number | null | undefined, d = 0) => (v == null ? '—' : v.toLocaleString('pt-BR', {maximumFractionDigits: d}));
@@ -59,7 +60,11 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
   const [band, setBand] = useState<number | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [pois, setPois] = useState<{category: string; count: number}[] | null>(null);
+  const autoArea = useRef(false);
   useEffect(() => setSaved(loadSaved()), []);
+  const home = cities.find((c) => c.name === city) ?? cities[0];
+  // Ponto muda de cidade quando a cidade é trocada
+  useEffect(() => { setPoint((p) => (p && distance(p.lat, p.lon, {lat: home.lat, lon: home.lon, radius: 0}) > 60 ? null : p)); }, [home.lat, home.lon]);
 
   // Consulta o cadastro da prefeitura quando o ponto muda
   useEffect(() => {
@@ -67,10 +72,16 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
     if (!point || !PARCEL_CITIES.includes(city)) { setParcelState('idle'); return; }
     let stop = false;
     setParcelState('loading');
-    lookupParcel(city, point.lat, point.lon)
-      .then((p) => { if (stop) return; setParcel(p); setParcelState('done'); if (p?.lote?.area) setInputs((i) => (i.areaTerreno ? i : {...i, areaTerreno: asText(Math.round(p.lote!.area!))})); })
-      .catch(() => { if (!stop) setParcelState('error'); });
-    return () => { stop = true; };
+    if (autoArea.current) { autoArea.current = false; setInputs((i) => ({...i, areaTerreno: ''})); }
+    const timer = setTimeout(() => lookupParcel(city, point.lat, point.lon)
+      .then((p) => {
+        if (stop) return;
+        setParcel(p);
+        setParcelState('done');
+        if (p?.lote?.area) setInputs((i) => { if (i.areaTerreno) return i; autoArea.current = true; return {...i, areaTerreno: asText(Math.round(p.lote!.area!))}; });
+      })
+      .catch(() => { if (!stop) setParcelState('error'); }), 350);
+    return () => { stop = true; clearTimeout(timer); };
   }, [point, city]);
 
   // Entorno (onde há base de conveniências publicada)
@@ -117,14 +128,30 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
   }
   function choose(p: Point) {
     setResults([]);
+    setError('');
     setPoint(p);
-    setInputs(blankInputs);
     setBand(null);
+  }
+  const reverseSeq = useRef(0);
+  function pickOnMap(p: {lat: number; lon: number}) {
+    const seq = ++reverseSeq.current;
+    choose({...p, label: 'Ponto escolhido no mapa'});
+    setTimeout(() => {
+      if (seq !== reverseSeq.current) return;
+      request('/api/public', {op: 'reverse', lat: p.lat, lon: p.lon})
+        .then((r: any) => { if (seq === reverseSeq.current && r?.label) setPoint((cur) => (cur && cur.lat === p.lat && cur.lon === p.lon ? {...cur, label: r.full || r.label} : cur)); })
+        .catch(() => undefined);
+    }, 600);
   }
   function fromMap() {
     choose({lat: area.lat, lon: area.lon, label: 'Ponto do Mapa de mercado'});
-    setRaio(Math.min(3, Math.max(0.5, area.radius)));
+    setRaio(Math.min(3, Math.max(0.3, area.radius)));
   }
+  const nearby = useMemo(() => {
+    if (!point) return [];
+    const reach = Math.max(1.5, raio * 1.6);
+    return listings.filter((r) => r.latitude != null && r.longitude != null && distance(r.latitude, r.longitude, {lat: point.lat, lon: point.lon, radius: reach}) <= reach);
+  }, [listings, point, raio]);
   function save() {
     if (!point) return;
     const entry: Saved = {id: 't-' + Date.now().toString(36), cidade: city, lat: point.lat, lon: point.lon, label: point.label, raio, inputs, zona: parcel?.zona?.sigla, criado: new Date().toISOString()};
@@ -136,6 +163,7 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
     if (s.cidade !== city) onCity(s.cidade);
     setPoint({lat: s.lat, lon: s.lon, label: s.label});
     setRaio(s.raio);
+    autoArea.current = false;
     setTimeout(() => setInputs(s.inputs), 0);
     setBand(null);
   }
@@ -169,22 +197,17 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
 
   return (
     <div className="terrain-study">
-      <section className="terrain-hero">
-        <div>
+      <section className="terrain-bar">
+        <div className="terrain-bar-title">
           <span className="eyebrow">ESTUDO DE TERRENO</span>
-          <h1>Digite um endereço e veja tudo sobre a região.</h1>
-          <p>Zoneamento e lote na prefeitura, preços e oferta no entorno, renda dos moradores e o produto que mais se encaixa.</p>
+          <h1>Escolha o terreno no mapa ou pelo endereço</h1>
         </div>
         <form className="terrain-search" onSubmit={search}>
           <select className="form-select" aria-label="Cidade" value={city} onChange={(e) => { onCity(e.target.value); setPoint(null); }}>
             {cities.map((c) => <option key={c.code} value={c.name}>{c.name} · {c.uf}</option>)}
           </select>
           <label className="terrain-input"><Search size={16} /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rua, número e bairro" aria-label="Endereço do terreno" /></label>
-          <select className="form-select raio" aria-label="Raio de análise" value={raio} onChange={(e) => setRaio(Number(e.target.value))}>
-            {[0.5, 1, 1.5, 2, 3].map((r) => <option key={r} value={r}>Raio {n(r, 1)} km</option>)}
-          </select>
-          <Button type="submit" disabled={searching || query.trim().length < 4}>{searching ? <Loader2 size={15} className="spin" /> : <Search size={15} />}Estudar</Button>
-          <Button type="button" variant="ghost" onClick={fromMap}><MapPinned size={15} />Usar ponto do mapa</Button>
+          <Button type="submit" disabled={searching || query.trim().length < 4}>{searching ? <Loader2 size={15} className="spin" /> : <Search size={15} />}Buscar</Button>
         </form>
         {error && <p className="form-error" role="alert">{error}</p>}
         {results.length > 0 && (
@@ -194,6 +217,12 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
         )}
       </section>
 
+      <div className="terrain-workspace">
+        <div className="terrain-map-col">
+          <SiteMap home={home} point={point} radius={raio} onPick={pickOnMap} onRadius={setRaio} mesh={mesh} bairro={study?.bairro} listings={nearby} height="100%" hint="Clique no mapa para estudar um terreno" />
+          {point && <p className="map-legend"><i className="sale" />venda <i className="rent" />aluguel · arraste o marcador para ajustar · <button type="button" onClick={fromMap}>usar o círculo do Mapa de mercado</button></p>}
+        </div>
+        <div className="terrain-results">
       {!point && (
         <>
           {savedHere.length > 0 && (
@@ -228,7 +257,7 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
               <p className="small muted">{point.label} · {point.lat.toFixed(5)}, {point.lon.toFixed(5)} · raio de {n(raio, 1)} km</p>
             </div>
             <div className="terrain-actions">
-              <Button variant="outline" size="sm" onClick={() => onOpenMap({lat: point.lat, lon: point.lon, raio})}><MapPinned size={14} />Ver no mapa</Button>
+              <Button variant="outline" size="sm" onClick={() => onOpenMap({lat: point.lat, lon: point.lon, raio})}><MapPinned size={14} />Mapa de mercado</Button>
               <Button variant="outline" size="sm" onClick={save}><Bookmark size={14} />Salvar terreno</Button>
               <Button size="sm" onClick={createProject}><FolderPlus size={14} />Criar projeto</Button>
             </div>
@@ -364,7 +393,7 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
 
           {/* Atalhos */}
           <section className="terrain-next">
-            <Button variant="outline" onClick={() => setPoint(null)}><Search size={15} />Estudar outro endereço</Button>
+            <Button variant="outline" onClick={() => setPoint(null)}><Search size={15} />Limpar e escolher outro</Button>
             <Button onClick={createProject}><FolderPlus size={15} />Criar projeto com este terreno<ArrowUpRight size={15} /></Button>
           </section>
         </>
@@ -373,6 +402,8 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
       {point && a && a.region.length === 0 && (
         <p className="insight-note"><Building2 size={13} /> {city} ainda não tem anúncios publicados no Hub. Prefeitura e IBGE funcionam; o mercado aparece quando chegarem as coletas.</p>
       )}
+        </div>
+      </div>
     </div>
   );
 }

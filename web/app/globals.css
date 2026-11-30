@@ -515,3 +515,42 @@ progress::-moz-progress-bar{background:linear-gradient(90deg,#14907e,#2bb89c);bo
 .dark .terrain-explainer strong,.dark .saved-terrains strong,.dark .product-rank strong,.dark .sold-box strong{color:var(--foreground)}
 @media(max-width:1200px){.terrain-grid{grid-template-columns:1fr 1fr}.product-rank{grid-template-columns:1fr 1fr}.viability-grid.four{grid-template-columns:1fr 1fr}.terrain-explainer{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.terrain-grid,.product-rank,.terrain-inputs,.viability-grid.four,.terrain-explainer{grid-template-columns:1fr}.terrain-search .form-select{width:100%}.terrain-hero{padding:20px}}
+/* ===== Mapa de escolha de local e layout dinâmico do terreno ===== */
+.site-map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#e8eef0;min-height:300px}
+.site-map-canvas{position:absolute;inset:0;z-index:0;cursor:crosshair}
+.site-map-canvas .leaflet-interactive{cursor:pointer}
+.site-pin{background:none;border:0}
+.site-pin span{display:block;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#0f2a33;border:3px solid #a7efce;box-shadow:0 4px 12px rgba(15,42,51,.35)}
+.site-map-hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:500;display:flex;align-items:center;gap:7px;background:#0f2a33;color:#e6fff6;font-size:13px;padding:8px 14px;border-radius:99px;box-shadow:var(--shadow-md);pointer-events:none;white-space:nowrap}
+.site-map-radius{position:absolute;left:12px;right:12px;bottom:12px;z-index:500;display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:12px;padding:8px 10px;box-shadow:var(--shadow-md);max-width:420px}
+.site-map-radius input{flex:1;accent-color:#14907e;min-width:80px}
+.site-map-radius strong{font-size:13px;color:var(--ink);min-width:58px;text-align:right}
+.site-map-radius button,.site-map-zoom button{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--muted);color:var(--ink)}
+.site-map-radius button:focus-visible,.site-map-zoom button:focus-visible{outline:2px solid var(--ring)}
+.site-map-zoom{position:absolute;right:12px;top:12px;z-index:500;display:grid;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px;box-shadow:var(--shadow-sm)}
+.site-map-error{position:absolute;inset:auto 12px 12px 12px;z-index:500;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;font-size:13px}
+.site-map .leaflet-control-attribution{font-size:10px}
+.terrain-bar{display:grid;gap:10px;padding:18px 20px;border-radius:16px;background:radial-gradient(120% 140% at 100% 0%,#1d6f64 0%,#123e46 45%,#0f2a33 100%);color:#e9f6f3;margin-bottom:14px}
+.terrain-bar .eyebrow{color:#8fe3c7}
+.terrain-bar h1{color:#fff;margin:4px 0 0!important;font-size:22px!important}
+.terrain-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+.terrain-map-col{position:sticky;top:78px;height:calc(100vh - 110px);min-height:420px;display:flex;flex-direction:column;gap:6px}
+.terrain-map-col .site-map{flex:1}
+.map-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted-foreground);margin:0!important}
+.map-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.map-legend i.sale{background:#0f6c60}.map-legend i.rent{background:#d9822b}
+.map-legend button{all:unset;cursor:pointer;color:var(--primary);text-decoration:underline;text-underline-offset:2px}
+.terrain-results{min-width:0;display:grid;gap:14px;align-content:start}
+.terrain-results .panel{margin:0}
+.terrain-results .terrain-grid{grid-template-columns:1fr 1fr;margin:0}
+.terrain-results .terrain-grid>.terrain-card:first-child{grid-column:1/-1}
+.terrain-results .terrain-head{margin:0}
+.terrain-results .terrain-explainer{grid-template-columns:1fr 1fr}
+.terrain-results .product-rank{grid-template-columns:1fr 1fr}
+.terrain-results .terrain-inputs{grid-template-columns:1fr 1fr}
+.terrain-results .viability-grid.four{grid-template-columns:1fr 1fr}
+.wizard-address{display:flex;gap:8px;margin:0 0 12px}
+.wizard-address input{flex:1}
+.wizard-main .site-map{margin:4px 0 8px}
+@media(max-width:1100px){.terrain-workspace{grid-template-columns:1fr}.terrain-map-col{position:relative;top:0;height:420px}}
+@media(max-width:700px){.terrain-results .terrain-grid,.terrain-results .product-rank,.terrain-results .terrain-inputs,.terrain-results .viability-grid.four,.terrain-results .terrain-explainer{grid-template-columns:1fr}.terrain-map-col{height:360px}.site-map-hint{font-size:12px}}
