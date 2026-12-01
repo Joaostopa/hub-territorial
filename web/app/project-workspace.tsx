@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {AlertTriangle, ArrowLeft, ArrowUpRight, Building2, CheckCircle2, Copy, Download, FolderKanban, Info, MapPin, MapPinned, Pencil, Plus, Trash2, Upload, Users, XCircle} from 'lucide-react';
+import {Printer, AlertTriangle, ArrowLeft, ArrowUpRight, Building2, CheckCircle2, Copy, Download, FolderKanban, Info, MapPin, MapPinned, Pencil, Plus, Trash2, Upload, Users, XCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Area, Listing} from '@/lib/domain';
 import {csvText, download} from '@/lib/browser';
@@ -134,6 +134,7 @@ export default function ProjectWorkspace({city, onCity, listings, mesh, area, ri
             <Button variant="outline" size="sm" onClick={() => onOpenMap(open)}><MapPinned size={15} />Ver no mapa</Button>
             <Button variant="outline" size="sm" onClick={() => startEdit(open)}><Pencil size={15} />Editar</Button>
             <Button variant="outline" size="sm" onClick={() => duplicate(open)}><Copy size={15} />Duplicar</Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}><Printer size={15} />Relatório para comitê</Button>
             <Button variant="ghost" size="sm" onClick={() => remove(open)} aria-label="Excluir projeto"><Trash2 size={15} /></Button>
           </div>
         </section>

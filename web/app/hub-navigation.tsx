@@ -1,11 +1,12 @@
 'use client';
 import {useEffect, useState} from 'react';
 import {collectionIndex} from '@/lib/pages-api';
-import {MapPinned,LayoutDashboard,Map,ChartNoAxesCombined,Building2,Layers,House,Bookmark,Database,FileText,Compass,ChevronRight,FolderKanban,LandPlot} from 'lucide-react';
+import {MapPinned,LayoutDashboard,Map,ChartNoAxesCombined,Building2,Layers,House,Bookmark,Database,FileText,Compass,ChevronRight,FolderKanban,LandPlot,Gauge,Settings2} from 'lucide-react';
 import {Sidebar,SidebarHeader,SidebarContent,SidebarFooter,SidebarGroup,SidebarGroupLabel,SidebarMenu,SidebarMenuItem,SidebarMenuButton,useSidebar} from '@/components/ui/sidebar';
 import {cities} from '@/lib/domain';
 
 const main = [
+  ['board', 'Painel da diretoria', Gauge],
   ['overview', 'Visão executiva', LayoutDashboard],
   ['terrain', 'Estudo de terreno', LandPlot],
   ['explore', 'Mapa de mercado', Map],
@@ -20,6 +21,7 @@ const secondary = [
   ['rivals', 'Concorrência', Compass],
   ['reports', 'Relatórios', FileText],
   ['sources', 'Dados e fontes', Database],
+  ['geral', 'Geral', Settings2],
 ] as const;
 const states: Record<string, string> = {PR: 'Paraná', SP: 'São Paulo', MS: 'Mato Grosso do Sul'};
 /** Cidades com base de anúncios publicada no site. */
