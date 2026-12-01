@@ -37,7 +37,7 @@ class ColetaSemanal(unittest.TestCase):
         return coleta.save_week(self.cidade, self.cfg, [(self.busca, rows, rep)], observed)
 
     def test_custo_semanal_do_pacote_padrao(self):
-        self.assertAlmostEqual(coleta.estimate(self.cfg), 39.0, places=2)
+        self.assertAlmostEqual(coleta.estimate(self.cfg), 37.2, places=2)
 
     def test_validacao_duplicados_e_contatos(self):
         raw = [item('1'), item('1', portal='ZAP'), item('2', city='Londrina'), item('3', ptype='HOUSE'), item('4', price=0), item('5', lat=-23.0, lon=-51.0)]

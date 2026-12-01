@@ -77,9 +77,9 @@ Os terrenos ficam salvos no navegador e podem virar projeto com um clique. Renda
 
 ## Coleta semanal (6 cidades)
 
-Pacote fixo em `coleta/config.json`: 5 buscas por cidade (venda de apartamento 1.500, casa 500 e terreno 300; aluguel de apartamento 500 e casa 200), em Curitiba, Londrina, Maringá, Sorocaba, Campinas e Campo Grande. Mesmos filtros e limites toda semana; qualquer mudança é registrada em `historico_mudancas`.
+Pacote fixo em `coleta/config.json`: só apartamentos, 2 buscas por cidade (venda 2.000 e aluguel 1.000 anúncios), em Curitiba, Londrina, Maringá, Sorocaba, Campinas e Campo Grande. Mesmos filtros e limites toda semana; qualquer mudança é registrada em `historico_mudancas`.
 
-- Custo máximo: `python scripts/coleta_semanal.py estimar` (US$ 39/semana pela tarifa registrada em 11/09/2026; confirmar na Apify).
+- Custo máximo: `python scripts/coleta_semanal.py estimar` (US$ 37,20/semana pela tarifa registrada em 11/09/2026; confirmar na Apify).
 - Agendamento: workflow **Coleta semanal** (`.github/workflows/coleta-semanal.yml`), toda segunda às 03:00 de Brasília, uma cidade por job, com teto de gasto por execução. Só roda com o segredo `APIFY_TOKEN` cadastrado em Settings > Secrets and variables > Actions; sem ele nada é coletado nem cobrado. Também pode ser disparado à mão, por cidade e busca.
 - Saída em `docs/dados/<cidade>/`: `imoveis.json` (retrato atual), `historico.json` (últimas 8 semanas), `serie.json` (indicadores por semana), `saidas.json` (vendas e locações estimadas) e `qualidade.json` (recebidos, rejeitados por motivo, duplicados, completas). `docs/dados/indice.json` lista as cidades com coleta; o site passa a usar esses dados automaticamente.
 - Importar um arquivo baixado da Apify: `python scripts/coleta_semanal.py import --cidade curitiba --busca venda-apartamento arquivo.json`.
