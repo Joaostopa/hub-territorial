@@ -7,10 +7,25 @@ function read(city:string){try{const raw=localStorage.getItem('hub-pages-v1:'+ci
 function write(city:string,data:unknown){try{localStorage.setItem('hub-pages-v1:'+city,JSON.stringify(data))}catch{throw Error('O navegador não conseguiu salvar. O espaço pode estar cheio; exporte seu histórico antes de continuar.')}}
 async function json(url:string){const r=await fetch(url);if(!r.ok)throw Error('Referência indisponível nesta conexão.');return r.json()}
 function publicRecord(r:any){const row=normalize({...r,metodo:r.metodo||'Base pública importada; disponibilidade não reconfirmada'});if(/Rua aproximada|CEP aproximado/.test(r.geo_precisao||'')){row.latitude=null;row.longitude=null;row.geo_precisao=r.geo_precisao+' · sem posição individual utilizável'}return row}
-let referencePromise:Promise<any>|null=null;
-async function reference(){if(!referencePromise)referencePromise=Promise.all([json(base+'curitiba/imoveis.json'),json(base+'curitiba/historico.json')]).then(([rows,h])=>{const published=new Map<string,string>();for(const r of rows){const v=r.published_at||r.created_at;if(v)published.set(String(r.id),v)}return {listings:rows.map(publicRecord),batches:(h.batches||[]).map((b:any,i:number)=>({id:'reference-'+i,scope:JSON.stringify([b.source,'Curitiba',b.purpose,b.coverage]),city:'Curitiba',source:b.source,purpose:b.purpose,observed:b.observed_at,complete:b.complete===true,note:b.note,records:b.records.map((r:any)=>publicRecord(published.has(String(r.id))&&!r.published_at?{...r,published_at:published.get(String(r.id))}:r))}))}}).catch(e=>{referencePromise=null;throw e});return referencePromise}
+/** Base pública de uma cidade: coleta semanal (docs/dados/<cidade>/) quando existir; senão a base antiga de Curitiba. */
+let indexPromise:Promise<any>|null=null;
+export function collectionIndex(){if(!indexPromise)indexPromise=json(base+'dados/indice.json').catch(()=>({cidades:{}}));return indexPromise}
+const referenceCache=new Map<string,Promise<any>>();
+function safeRecord(r:any){try{return publicRecord(r)}catch{return null}}
+function toBatches(h:any,city:string,published?:Map<string,string>){return (h.batches||[]).map((b:any,i:number)=>({id:'reference-'+city+'-'+i,scope:JSON.stringify([b.source,city,b.purpose,b.coverage]),city,source:b.source,purpose:b.purpose,observed:b.observed_at,complete:b.complete===true,note:b.note,records:(b.records||[]).map((r:any)=>safeRecord(published&&published.has(String(r.id))&&!r.published_at?{...r,published_at:published.get(String(r.id))}:r)).filter(Boolean)}))}
+async function reference(city:string){
+ if(!referenceCache.has(city))referenceCache.set(city,(async()=>{
+  const entry=(await collectionIndex()).cidades?.[city];
+  if(entry){const dir=base+'dados/'+entry.slug+'/';const [rows,h]=await Promise.all([json(dir+'imoveis.json'),json(dir+'historico.json')]);return {listings:rows.map(safeRecord).filter(Boolean),batches:toBatches(h,city),collection:entry}}
+  if(city!=='Curitiba')return null;
+  const [rows,h]=await Promise.all([json(base+'curitiba/imoveis.json'),json(base+'curitiba/historico.json')]);
+  const published=new Map<string,string>();for(const r of rows){const v=r.published_at||r.created_at;if(v)published.set(String(r.id),v)}
+  return {listings:rows.map(safeRecord).filter(Boolean),batches:toBatches(h,city,published)};
+ })().catch(e=>{referenceCache.delete(city);throw e}));
+ return referenceCache.get(city)!;
+}
 export async function pagesRequest(path:string,b?:any):Promise<any>{
- if(path==='/reference/curitiba-market.json')return reference();
+ if(path.startsWith('/reference/market.json')){const c=new URL(path,location.origin).searchParams.get('city')||'Curitiba';return reference(c)}
  const u=new URL(path,location.origin),city=b?.city||u.searchParams.get('city')||'Curitiba';
  const cityInfo=cities.find(c=>c.name===city);if(!cityInfo)throw Error('Cidade inválida.');
  if(u.pathname==='/api/public'){
@@ -21,7 +36,7 @@ export async function pagesRequest(path:string,b?:any):Promise<any>{
   throw Error('Consulta indisponível.');
  }
  const d=read(city);
- if(!b){if(u.pathname==='/api/market')return {batches:d.batches,labels:d.labels,transactions:d.transactions};let rows:any[]=[];if(city==='Londrina')rows=(await json(base+'imoveis.json')).map(publicRecord);const merged=new Map(rows.map(r=>[r.id,r]));for(const r of d.listings)merged.set(r.id,r);return {...d,listings:[...merged.values()]}}
+ if(!b){if(u.pathname==='/api/market')return {batches:d.batches,labels:d.labels,transactions:d.transactions};let rows:any[]=[];if(city==='Londrina'&&!(await collectionIndex()).cidades?.Londrina)rows=(await json(base+'imoveis.json')).map(publicRecord);const merged=new Map(rows.map(r=>[r.id,r]));for(const r of d.listings)merged.set(r.id,r);return {...d,listings:[...merged.values()]}}
  const id=(typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')),now=new Date().toISOString();let response:any={ok:true};
  if(u.pathname==='/api/market'){
   if(b.op==='snapshot'){

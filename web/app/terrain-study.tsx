@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {AlertTriangle, ArrowUpRight, Bookmark, Building2, Calculator, FolderPlus, Home, Info, LandPlot, Landmark, Loader2, MapPin, MapPinned, Search, Sparkles, Trash2, TrendingUp, Users, Wallet} from 'lucide-react';
+import {Printer, AlertTriangle, ArrowUpRight, Bookmark, Building2, Calculator, FolderPlus, Home, Info, LandPlot, Landmark, Loader2, MapPin, MapPinned, Search, Sparkles, Trash2, TrendingUp, Users, Wallet} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Area, Listing, cities, distance} from '@/lib/domain';
@@ -259,6 +259,7 @@ export default function TerrainStudy({city, onCity, listings, exits, mesh, area,
             <div className="terrain-actions">
               <Button variant="outline" size="sm" onClick={() => onOpenMap({lat: point.lat, lon: point.lon, raio})}><MapPinned size={14} />Mapa de mercado</Button>
               <Button variant="outline" size="sm" onClick={save}><Bookmark size={14} />Salvar terreno</Button>
+              <Button variant="outline" size="sm" onClick={() => window.print()}><Printer size={14} />Relatório para comitê</Button>
               <Button size="sm" onClick={createProject}><FolderPlus size={14} />Criar projeto</Button>
             </div>
           </section>

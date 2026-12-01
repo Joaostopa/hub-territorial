@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths: ['docs/**', '.github/workflows/publish-pages.yml']
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Coleta semanal']
+    types: [completed]
 permissions:
   contents: read
 concurrency:

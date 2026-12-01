@@ -1,0 +1,78 @@
+name: Coleta semanal
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # toda segunda, 03:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      cidade:
+        description: 'Só esta cidade (slug, ex.: curitiba). Vazio = todas.'
+        required: false
+      busca:
+        description: 'Só esta busca (ex.: venda-apartamento). Vazio = todas.'
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: coleta-semanal
+  cancel-in-progress: false
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        cidade: [curitiba, londrina, maringa, sorocaba, campinas, campo-grande]
+    env:
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir token
+        id: token
+        run: |
+          if [ -z "$APIFY_TOKEN" ]; then echo "APIFY_TOKEN não cadastrado: nada será coletado nem cobrado."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Pular cidade não pedida
+        id: alvo
+        run: |
+          if [ -n "${{ inputs.cidade }}" ] && [ "${{ inputs.cidade }}" != "${{ matrix.cidade }}" ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.token.outputs.ok == 'true' && steps.alvo.outputs.ok == 'true'
+        with:
+          python-version: '3.12'
+      - name: Coletar
+        if: steps.token.outputs.ok == 'true' && steps.alvo.outputs.ok == 'true'
+        run: |
+          ARGS="--cidade ${{ matrix.cidade }}"
+          if [ -n "${{ inputs.busca }}" ]; then ARGS="$ARGS --busca ${{ inputs.busca }}"; fi
+          python scripts/coleta_semanal.py run $ARGS
+      - uses: actions/upload-artifact@v4
+        if: steps.token.outputs.ok == 'true' && steps.alvo.outputs.ok == 'true'
+        with:
+          name: dados-${{ matrix.cidade }}
+          path: docs/dados/${{ matrix.cidade }}
+          if-no-files-found: ignore
+          retention-days: 30
+  gravar:
+    needs: coletar
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dados-*
+          path: coletado
+      - name: Juntar e gravar no repositório
+        run: |
+          shopt -s nullglob
+          dirs=(coletado/dados-*)
+          if [ ${#dirs[@]} -eq 0 ]; then echo "Nada coletado nesta execução."; exit 0; fi
+          for d in "${dirs[@]}"; do slug="${d#coletado/dados-}"; mkdir -p "docs/dados/$slug"; cp -r "$d"/. "docs/dados/$slug/"; done
+          python3 scripts/coleta_semanal.py indice
+          git config user.name "coleta-semanal"
+          git config user.email "coleta-semanal@users.noreply.github.com"
+          git add docs/dados
+          git diff --cached --quiet && { echo "Sem mudanças."; exit 0; }
+          git commit -m "Coleta semanal $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1

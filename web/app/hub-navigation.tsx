@@ -1,9 +1,12 @@
 'use client';
-import {MapPinned,LayoutDashboard,Map,ChartNoAxesCombined,Building2,Layers,House,Bookmark,Database,FileText,Compass,ChevronRight,FolderKanban,LandPlot} from 'lucide-react';
+import {useEffect, useState} from 'react';
+import {collectionIndex} from '@/lib/pages-api';
+import {MapPinned,LayoutDashboard,Map,ChartNoAxesCombined,Building2,Layers,House,Bookmark,Database,FileText,Compass,ChevronRight,FolderKanban,LandPlot,Gauge,Settings2} from 'lucide-react';
 import {Sidebar,SidebarHeader,SidebarContent,SidebarFooter,SidebarGroup,SidebarGroupLabel,SidebarMenu,SidebarMenuItem,SidebarMenuButton,useSidebar} from '@/components/ui/sidebar';
 import {cities} from '@/lib/domain';
 
 const main = [
+  ['board', 'Painel da diretoria', Gauge],
   ['overview', 'Visão executiva', LayoutDashboard],
   ['terrain', 'Estudo de terreno', LandPlot],
   ['explore', 'Mapa de mercado', Map],
@@ -18,6 +21,7 @@ const secondary = [
   ['rivals', 'Concorrência', Compass],
   ['reports', 'Relatórios', FileText],
   ['sources', 'Dados e fontes', Database],
+  ['geral', 'Geral', Settings2],
 ] as const;
 const states: Record<string, string> = {PR: 'Paraná', SP: 'São Paulo', MS: 'Mato Grosso do Sul'};
 /** Cidades com base de anúncios publicada no site. */
@@ -25,6 +29,8 @@ export const citiesWithListings = ['Curitiba', 'Londrina'];
 
 export default function HubNavigation({city, onCity, tab, onTab, projectCount = 0}: {city: string; onCity: (v: string) => void; tab: string; onTab: (v: string) => void; projectCount?: number}) {
   const {setOpenMobile, isMobile} = useSidebar();
+  const [collected, setCollected] = useState<Record<string, {ultima_coleta: string}>>({});
+  useEffect(() => { collectionIndex().then((i: any) => setCollected(i?.cidades || {})).catch(() => undefined); }, []);
   const navigate = (v: string) => {
     onTab(v);
     if (isMobile) setOpenMobile(false);
@@ -33,7 +39,7 @@ export default function HubNavigation({city, onCity, tab, onTab, projectCount = 
   const groups = [...new Set(cities.map((c) => c.uf))];
   const caption = [
     current?.mesh ? 'Bairros oficiais · Censo 2022' : 'Sem malha oficial de bairros',
-    citiesWithListings.includes(city) ? 'anúncios publicados' : 'sem anúncios publicados',
+    collected[city] ? 'coleta de ' + collected[city].ultima_coleta.split('-').reverse().join('/') : citiesWithListings.includes(city) ? 'anúncios publicados' : 'sem anúncios publicados',
   ].join(' · ');
   const item = ([id, label, Icon]: readonly [string, string, typeof Map]) => (
     <SidebarMenuItem key={id}>
