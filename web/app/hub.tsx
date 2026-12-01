@@ -57,7 +57,7 @@ useEffect(()=>{try{localStorage.setItem(CITY_KEY,city)}catch{}document.title=cit
 async function reload(){
  const version=++revision.current,current=cityRef.current;setLoading(true);
  try{
- const [hubResult,marketResult,referenceResult]=await Promise.allSettled([request('/api/hub?city='+encodeURIComponent(current)),request('/api/market?city='+encodeURIComponent(current)),current==='Curitiba'?request('/reference/curitiba-market.json'):Promise.resolve(null)]);
+ const [hubResult,marketResult,referenceResult]=await Promise.allSettled([request('/api/hub?city='+encodeURIComponent(current)),request('/api/market?city='+encodeURIComponent(current)),request('/reference/market.json?city='+encodeURIComponent(current))]);
  if(version!==revision.current||current!==cityRef.current)return;
  const reference=referenceResult.status==='fulfilled'?referenceResult.value:null;
  const r=hubResult.status==='fulfilled'?hubResult.value:blank;
@@ -67,7 +67,7 @@ async function reload(){
  const m=marketResult.status==='fulfilled'?marketResult.value:{batches:[],labels:[],transactions:[]};
  setMarket({...m,batches:[...(reference?.batches||[]),...m.batches]});
  const privateUnavailable=hubResult.status==='rejected'||marketResult.status==='rejected';
- setError(privateUnavailable?'Seus estudos privados não puderam ser consultados. Tente atualizar ou entre novamente. As referências disponíveis permanecem na tela.':referenceResult.status==='rejected'?'A base de referência de Curitiba não carregou. Tente atualizar para visualizar todos os anúncios.':'');
+ setError(privateUnavailable?'Seus estudos privados não puderam ser consultados. Tente atualizar ou entre novamente. As referências disponíveis permanecem na tela.':referenceResult.status==='rejected'?'A base de anúncios de '+current+' não carregou. Tente atualizar para visualizar todos os anúncios.':'');
  }catch{if(version===revision.current)setError('Não foi possível carregar esta seleção. Tente atualizar.')}finally{if(version===revision.current)setLoading(false)}
 }
 async function action(label:string,work:()=>Promise<void>){setBusy(label);setError('');setMessage('');try{await work()}catch(e){setError((e as Error).message)}finally{setBusy('')}}

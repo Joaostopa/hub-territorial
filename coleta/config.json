@@ -1,0 +1,33 @@
+{
+  "versao": 1,
+  "descricao": "Pacote fixo da coleta semanal. Mesmas buscas e mesmos limites em todas as cidades, toda segunda-feira. Qualquer mudança aqui precisa de uma linha em historico_mudancas.",
+  "ator": "jungle_synthesizer~brazil-vivareal-zap-imoveis-scraper",
+  "portal": "BOTH",
+  "tarifa_usd": {
+    "por_resultado": 0.002,
+    "por_execucao": 0.10,
+    "consultada_em": "2026-09-11",
+    "observacao": "Confirmar na página do Actor na Apify antes de ligar a coleta; a cobrança real pode variar."
+  },
+  "teto_por_execucao_usd": 4,
+  "semanas_no_historico_do_site": 8,
+  "raio_validacao_km": 40,
+  "buscas": [
+    {"id": "venda-apartamento", "finalidade": "venda", "business": "SALE", "propertyType": "APARTMENT", "tipo": "apartamento", "maxItems": 1500},
+    {"id": "venda-casa", "finalidade": "venda", "business": "SALE", "propertyType": "HOUSE", "tipo": "casa", "maxItems": 500},
+    {"id": "venda-terreno", "finalidade": "venda", "business": "SALE", "propertyType": "LAND", "tipo": "terreno", "maxItems": 300},
+    {"id": "aluguel-apartamento", "finalidade": "aluguel", "business": "RENTAL", "propertyType": "APARTMENT", "tipo": "apartamento", "maxItems": 500},
+    {"id": "aluguel-casa", "finalidade": "aluguel", "business": "RENTAL", "propertyType": "HOUSE", "tipo": "casa", "maxItems": 200}
+  ],
+  "cidades": [
+    {"slug": "curitiba", "nome": "Curitiba", "uf": "PR", "ibge": "4106902", "lat": -25.4284, "lon": -49.2733},
+    {"slug": "londrina", "nome": "Londrina", "uf": "PR", "ibge": "4113700", "lat": -23.3045, "lon": -51.1696},
+    {"slug": "maringa", "nome": "Maringá", "uf": "PR", "ibge": "4115200", "lat": -23.4205, "lon": -51.9331},
+    {"slug": "sorocaba", "nome": "Sorocaba", "uf": "SP", "ibge": "3552205", "lat": -23.5015, "lon": -47.4526},
+    {"slug": "campinas", "nome": "Campinas", "uf": "SP", "ibge": "3509502", "lat": -22.9056, "lon": -47.0608},
+    {"slug": "campo-grande", "nome": "Campo Grande", "uf": "MS", "ibge": "5002704", "lat": -20.4697, "lon": -54.6201}
+  ],
+  "historico_mudancas": [
+    {"data": "2026-12-01", "versao": 1, "mudanca": "Configuração inicial: 6 cidades × 5 buscas, 3.000 anúncios por cidade por semana.", "aprovado_por": "pendente de aprovação da diretoria"}
+  ]
+}
